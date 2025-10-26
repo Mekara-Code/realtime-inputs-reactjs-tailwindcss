@@ -3,17 +3,18 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Realtime Inputs — Componentized (React + Tailwind)</title>
+  <title>تسک کاری مهراد کرم پور - ورودی های متصل به وب سوکت برای نمایش آنلاین داده ها</title>
 
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
-  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
-  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <!-- assumed tailwind via assets/js/tw.js (play CDN) -->
+  <script src="assets/js/tw.js"></script>
+  <script crossorigin src="assets/js/react.js"></script>
+  <script crossorigin src="assets/js/reactdom.js"></script>
+  <script src="assets/js/babel.js"></script>
 
   <style> html { direction: rtl; } </style>
 </head>
 <body class="bg-slate-50 min-h-screen p-6 font-sans">
-  <div id="root" class="max-w-4xl mx-auto"></div>
+  <div id="root" class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8"></div>
 
   <script type="text/babel">
     const { useState, useEffect, useRef, useContext, createContext } = React;
@@ -47,7 +48,6 @@
         ws.addEventListener('open', () => {
           connectedRef.current = true;
           setConnected(true);
-          // flush queued messages
           while (pendingSendsRef.current.length) {
             const txt = pendingSendsRef.current.shift();
             try { ws.send(txt); } catch(_) { /* ignore */ }
@@ -139,22 +139,29 @@
       }
 
       return (
-        <div className="p-3 bg-white rounded-xl shadow-sm flex items-center gap-4">
-          <div className="w-40 shrink-0">
+        <div className="p-3 bg-white rounded-xl shadow-sm flex flex-col sm:flex-row items-start sm:items-center gap-3">
+          <div className="w-full sm:w-40 shrink-0">
             <label className="block text-sm font-medium text-slate-700 mb-1">{label}</label>
             <div className="text-xs text-slate-400">key: <code className="bg-slate-100 px-1 rounded">{id}</code></div>
           </div>
 
           <input
-            className="flex-1 px-4 py-2 border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-slate-300"
+            className="w-full px-4 py-2 border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-slate-300"
             value={value}
             onChange={onChange}
             placeholder="مقدار..."
           />
 
-          <div className="w-36 text-right text-xs text-slate-500">
-            <div>ارسال خودکار: {sendOnChange ? 'روشن' : 'خاموش'}</div>
+         <div className="w-full sm:w-36 text-right text-xs text-slate-500 flex items-center justify-end gap-2">
+            <span>ارسال خودکار:</span>
+            
+            <span
+              className={`inline-block h-3 w-3 rounded-full ${
+                sendOnChange ? "bg-emerald-500" : "bg-rose-400"
+              }`}
+            />
           </div>
+
         </div>
       );
     }
@@ -164,14 +171,14 @@
      *******************************/
     function InputsGrid({ inputs }) {
       return (
-        <section className="grid gap-3">
+        <section className="grid gap-3 grid-cols-1 ">
           {inputs.map(i => <InputListener key={i.id} id={i.id} label={i.label} />)}
         </section>
       );
     }
 
     /*******************************
-     *  AddInputForm
+     *  AddInputForm (افزودن اینپوت جدید موقتی با رفرش صفحه از بین می روند)
      *******************************/
     function AddInputForm({ onAdd }) {
       function submit(e) {
@@ -187,10 +194,10 @@
       return (
         <section className="bg-white p-4 rounded-xl shadow">
           <h2 className="font-medium mb-3">افزودن input جدید</h2>
-          <form onSubmit={submit} className="flex gap-2">
-            <input name="key" placeholder="key مثل price" className="px-3 py-2 border rounded-md flex-1" />
-            <input name="label" placeholder="label (اختیاری)" className="px-3 py-2 border rounded-md w-56" />
-            <button className="px-4 py-2 bg-slate-800 text-white rounded-md">افزودن</button>
+          <form onSubmit={submit} className="flex flex-col sm:flex-row gap-2">
+            <input name="key" placeholder="key مثل price" className="px-3 py-2 border rounded-md w-full sm:flex-1" />
+            <input name="label" placeholder="label (اختیاری)" className="px-3 py-2 border rounded-md w-full sm:w-56" />
+            <button className="px-4 py-2 bg-slate-800 text-white rounded-md w-full sm:w-auto">افزودن</button>
           </form>
           <p className="mt-2 text-xs text-slate-500">برای ارسال/تغییر مقدار از هر کلاینت دیگری، پیام JSON با فیلدهای <code>{`{ "key": "...", "value": "..." }`}</code> بفرستید.</p>
         </section>
@@ -198,7 +205,7 @@
     }
 
     /*******************************
-     *  TestPanel (send messages)
+     *  TestPanel (ارسال پیام ها)
      *******************************/
     function TestPanel({ inputs }) {
       const { sendJSON, sendText } = useWS();
@@ -218,45 +225,20 @@
       return (
         <section className="bg-white p-4 rounded-xl shadow space-y-3">
           <h2 className="font-medium">ارسال پیام تست</h2>
-          <div className="flex gap-2">
-            <select id="testKey" className="px-3 py-2 border rounded-md" defaultValue={inputs[0]?.id || ''}>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <select id="testKey" className="px-3 py-2 border rounded-md w-full sm:w-56" defaultValue={inputs[0]?.id || ''}>
               {inputs.map(x => <option key={x.id} value={x.id}>{x.id} — {x.label}</option>)}
               <option value="raw">raw (متن خام)</option>
             </select>
-            <input id="testMsg" className="px-3 py-2 border rounded-md flex-1" placeholder="پیام برای ارسال" />
-            <button onClick={send} className="px-4 py-2 bg-indigo-600 text-white rounded-md">ارسال</button>
+            <input id="testMsg" className="px-3 py-2 border rounded-md w-full" placeholder="پیام برای ارسال" />
+            <button onClick={send} className="px-4 py-2 bg-indigo-600 text-white rounded-md w-full sm:w-auto">ارسال</button>
           </div>
         </section>
       );
     }
 
     /*******************************
-     *  LogPanel (raw messages)
-     *******************************/
-    function LogPanel() {
-      const { subscribe } = useWS();
-      const [log, setLog] = useState([]);
-      useEffect(() => {
-        const unsub = subscribe('raw', payload => {
-          setLog(s => [String(payload), ...s].slice(0, 30));
-        });
-        return unsub;
-      }, [subscribe]);
-
-      return (
-        <section className="bg-white p-4 rounded-xl shadow">
-          <h3 className="text-sm font-medium mb-2">لاگ پیام‌های خام (آخرین 30)</h3>
-          <div className="max-h-36 overflow-auto bg-slate-50 border border-slate-100 p-2 rounded">
-            {log.length === 0 ? <div className="text-xs text-slate-400">هنوز پیامی دریافت نشده</div> :
-              log.map((l, idx) => <div key={idx} className="text-xs py-0.5">{l}</div>)
-            }
-          </div>
-        </section>
-      );
-    }
-
-    /*******************************
-     *  Main App
+     *  Main App 
      *******************************/
     function AppRoot() {
       const WS_URL = 'wss://ws.postman-echo.com/raw';
@@ -265,6 +247,7 @@
         { id: 'stock', label: 'موجودی' },
         { id: 'note', label: 'یادداشت' },
         { id: 'ezafe', label: 'اضافه' },
+        // اینجا میتونیم اینپوت های جدید را وارد کنیم تا هنگام رفرش حذف نشوند
       ]);
 
       const { connected } = useWS();
@@ -276,21 +259,43 @@
 
       return (
         <div className="space-y-6">
-          <header className="flex items-center justify-between">
-            <h1 className="text-2xl font-semibold">Realtime Inputs — Componentized</h1>
-            <div className="flex items-center gap-3">
-              <div className="text-sm text-slate-600">وضعیت:</div>
-              <div className="flex items-center gap-2">
-                <span className={`h-3 w-3 rounded-full ${connected ? 'bg-emerald-500' : 'bg-rose-400'}`}/>
-                <div className="text-sm">{connected ? 'متصل' : 'قطع / در حال تلاش'}</div>
-              </div>
-            </div>
-          </header>
+             <header className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+    
+    <div className="flex flex-col w-full">
+      
+      {/* Title + Status Row */}
+      <div className="flex justify-between items-start gap-3 w-full">
+        <h1 className="text-2xl font-semibold">
+          تسک کاری برای شرکت دانش بنیان داتیس - زنجان
+        </h1>
+
+        <div className="flex items-center gap-3">
+          <span className="text-sm text-slate-600">وضعیت:</span>
+
+          <div className="flex items-center gap-2">
+            <span
+              className={`h-3 w-3 rounded-full ${
+                connected ? "bg-emerald-500" : "bg-rose-400"
+              }`}
+            />
+            <span className="text-sm">
+              {connected ? "متصل" : "قطع / در حال تلاش"}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* موضوع تسک */}
+      <p className="bg-green-100 rounded-xl text-sm w-fit mx-auto shadow-sm p-2 my-2 font-bold animate-pulse text-green-800">
+        نمایش داده‌ها در اینپوت به صورت آنلاین و افزودن اینپوت‌های جدید با کمترین هزینه
+      </p>
+    </div>
+
+  </header>
 
           <InputsGrid inputs={inputs} />
           <AddInputForm onAdd={handleAdd} />
           <TestPanel inputs={inputs} />
-          <LogPanel />
 
           <footer className="text-xs text-slate-500">
             توضیح: هر input به یک کلید ({`key`}) گوش می‌دهد. وقتی پیام <code>{`{"key":"<id>","value":"<...>"}`}</code> دریافت شود،
